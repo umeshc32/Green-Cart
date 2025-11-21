@@ -1,26 +1,25 @@
-import jwt from 'jsonwebtoken'
+import jwt from 'jsonwebtoken';
 
 const authSeller = async (req, res, next) => {
-  const { isSellerToken } = req.cookies;
-
-  if (!isSellerToken) {
-    return res.json({ success: false, message: 'Not Authorized' });
-  }
-
   try {
+    const token = req.cookies.sellerToken; // ✅ correct cookie name
+
+    if (!token) {
+      return res.status(401).json({ success: false, message: 'Not Authorized' });
+    }
+
     const tokenDecode = jwt.verify(token, process.env.JWT_SECRET);
 
     if (tokenDecode.email === process.env.SELLER_EMAIL) {
       next();
     } else {
-      return res.json({ success: false, message: 'Not Authorized' });
+      return res.status(401).json({ success: false, message: 'Not Authorized' });
     }
 
   } catch (error) {
-    console.log(error.message);
-    res.json({ success: false, message: error.message });
+    console.log("Auth error:", error.message);
+    res.status(401).json({ success: false, message: 'Invalid or expired token' });
   }
-}
-
+};
 
 export default authSeller;

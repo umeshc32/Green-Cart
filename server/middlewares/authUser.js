@@ -1,25 +1,26 @@
 import jwt from 'jsonwebtoken';
 
 const authUser = async (req, res, next) => {
-  const { token } = req.cookies;
-
-  if (!token) {
-    return res.json({ success: false, message: 'Not Authorized' });
-  }
-
   try {
-    const tokenDecode = jwt.verify(token, process.env.JWT_SECRET);
+    // Match whatever cookie name you use when setting token
+    const token = req.cookies.token || req.cookies.userToken;
 
-    if (tokenDecode.id) {
-      req.userId = tokenDecode.id; // ✅ store in req, not req.body
-      next();
-    } else {
-      return res.json({ success: false, message: 'Not Authorized' });
+    if (!token) {
+      return res.json({ success: false, message: 'Not Authorized - No token' });
     }
 
+    const decoded = jwt.verify(token, process.env.JWT_SECRET);
+
+    if (!decoded.id) {
+      return res.json({ success: false, message: 'Not Authorized - Invalid token' });
+    }
+
+    req.userId = decoded.id;
+    next();
+
   } catch (error) {
-    console.log(error.message);
-    res.json({ success: false, message: error.message });
+    console.log("Auth error:", error.message);
+    res.json({ success: false, message: 'Not Authorized' });
   }
 };
 

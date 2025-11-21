@@ -1,21 +1,30 @@
 import React, { useContext, useEffect, useState } from 'react'
-import { AppContext, useAppContext } from '../context/AppContext';
+import { AppContext } from '../context/AppContext';
 import { dummyOrders } from '../assets/assets';
 // import { assets } from '../assets/assets';      
 
 const MyOrders = () => {
 
     const [myOrders, setMyOrders] = useState([])
-    const { currency } =useContext(AppContext);
+    const { currency , axios, user } =useContext(AppContext);
 
     const fetchMyOrders = async () => {
-        setMyOrders(dummyOrders)
-
-    }
+        try {
+            const {data } = await axios.get('/api/order/user')
+            if(data.success){
+                setMyOrders(data.orders)
+            }
+        } catch (error) {
+            console.log(error);
+            
+        }
+    }  
 
     useEffect(() => {
-        fetchMyOrders();
-    }, [])
+        if(user){
+            fetchMyOrders();
+        }
+    }, [user])
 
 
 
@@ -34,7 +43,8 @@ const MyOrders = () => {
                         </p>
                         {order.items.map((item, index) => (
                             <div key={index} 
-                            className={`relative bg-white text-gray-500/70 ${order.items.length  !== index + 1 && 'border-b } border-gray-300 flex flex-col md:flex-row md:items-center'} py-4 mt-4 flex justify-between items-center`}>
+                           className={`relative bg-white text-gray-500/70 ${order.items.length !== index + 1 ? 'border-b border-gray-300' : ''} flex flex-col md:flex-row md:items-center py-4 mt-4 justify-between items-center`}>
+
                                 <div className='flex items-center mb-4 md:mb-0'>
                                     <div className='bg-primary/10 p-4 rounded-lg'>
                                         <img src={item.product.image[0]} alt="" className='w-16 h-16 ' />

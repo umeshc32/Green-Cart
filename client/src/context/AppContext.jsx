@@ -22,9 +22,53 @@ export const AppContextProvider = ({ children }) => {
   const [cartItems, setCartItems] = useState({});
   const [searchQuery, setSearchQuery] = useState({});
 
+  // Fetch Seller Products
+  const fetchSeller = async () => {
+    try {
+       const {data} = await axios.get("/api/seller/is-auth", { withCredentials: true });
+       if(data.success){
+        setIsSeller(true);
+       } else{
+        setIsSeller(false);
+       }
+    } catch (error) {
+      setIsSeller(false);
+    }
+  }
+
+  // Fetch user Auth status, User Data and Cart items from backend
+const fetchUser = async () => {
+  try {
+    const { data } = await axios.get("/api/user/is-auth", { withCredentials: true });
+    console.log("User auth data:", data);
+    if (data.success) {
+      setUser(data.user);
+      setCartItems(data.user.cartItems || {});
+    } else {
+      setUser(null);
+    }
+  } catch (error) {
+    
+    toast.error("Failed to fetch user: " + error.message);
+    setUser(null);
+  }
+};
+
   //  Fetch all products from backend
   const fetchProducts = async () => {
-    setProducts(dummyProducts)
+    try {
+      const {data} = await axios.get('/api/product/list');
+      if(data.success){
+        setProducts(data.products);
+      }
+      else{
+        toast.error(data.message);
+      }
+
+    } catch (error) {
+      toast.error(error.message );
+    }
+
   }
 
   // Add Product to cart
@@ -75,28 +119,85 @@ export const AppContextProvider = ({ children }) => {
   //Get Cart total Amount
 // Get Cart total Amount
 const getCartAmount = () => {
+  if (!products || products.length === 0 || !cartItems) return 0;
+
   let totalAmount = 0;
+
   for (const itemId in cartItems) {
-    const itemInfo = products.find((product) => product._id === itemId);
-    if (itemInfo && cartItems[itemId] > 0) {
+    const itemInfo = products.find(
+      (product) => String(product._id) === String(itemId)
+    );
+
+    // Safe guard against undefined product
+    if (!itemInfo) {
+      console.warn("⚠️ Product not found for cart item ID:", itemId);
+      continue;
+    }
+
+    // Only add if valid numeric price
+    if (cartItems[itemId] > 0 && itemInfo.offerPrice != null) {
       totalAmount += cartItems[itemId] * itemInfo.offerPrice;
     }
   }
+
   return Math.floor(totalAmount * 100) / 100;
 };
 
 
 
+
     useEffect(() => {
-      fetchProducts();   
+      fetchUser();  
+      fetchSeller();
+      fetchProducts(); 
     }, []);
 
+// Update Database Cart Items
+    useEffect(() => { 
+        const updateCart = async () => {
+          try {
+            const {data} = await axios.post("/api/cart/update", {cartItems})             
+            if(!data.success){
+              toast.error(data.message);
+            }
+          } catch (error) {
+              toast.error(error.message);
+          }
+        }
+
+        if(user){
+          updateCart();
+        }
+
+    }, [cartItems]);
 
 
 
-    const value = { navigate, user, setUser, isSeller, setIsSeller, showUserLogin, setShowUserLogin, products, currency, addToCart, updateCartItem, removeCartItem, cartItems, searchQuery, setSearchQuery,
-      getCartAmount, getCartCount, axios
-     };
+
+const value = { 
+  navigate, 
+  user, 
+  setUser, 
+  isSeller, 
+  setIsSeller, 
+  showUserLogin, 
+  setShowUserLogin, 
+  products, 
+  currency, 
+  addToCart, 
+  updateCartItem, 
+  removeCartItem, 
+  cartItems, 
+  setCartItems,       
+  searchQuery, 
+  setSearchQuery,
+  getCartAmount, 
+  getCartCount, 
+  axios, 
+  fetchProducts,
+  
+};
+
 
     return (
       <AppContext.Provider value={value}>

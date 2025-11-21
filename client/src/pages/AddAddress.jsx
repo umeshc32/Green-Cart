@@ -1,5 +1,9 @@
 import React, { useState } from 'react'
 import { assets } from '../assets/assets'
+import { useAppContext } from '../context/AppContext';
+import toast from 'react-hot-toast';
+import { useEffect } from 'react';
+
 
 const InputField = ({ type, placeholder, name, handleChange, address }) => {
   return (
@@ -17,6 +21,9 @@ const InputField = ({ type, placeholder, name, handleChange, address }) => {
 };
 
 const AddAddress = () => {
+
+  const { axios, user, navigate } = useAppContext();
+
   const [address, setAddress] = useState({
     firstName: '',
     lastName: '',
@@ -37,13 +44,34 @@ const AddAddress = () => {
       [name]: value
     }));
     console.log(address);
-    
+
   };
 
   const onSubmitHandler = async (e) => {
-    e.preventDefault();
-    console.log(address);
-  };
+  e.preventDefault();
+  try {
+    const { data } = await axios.post('/api/address/add', {
+      address,          // your address object
+      userId: user._id  // required by backend
+    });
+
+    if (data.success) {
+      toast.success(data.message);
+      navigate('/cart');
+    } else {
+      toast.error(data.message);
+    }
+  } catch (error) {
+    toast.error(error.response?.data?.message || error.message);
+  }
+};
+
+
+  useEffect(() => {
+    if (!user) {
+      navigate('/cart');
+    }
+  }, [])
 
   return (
     <div className='mt-16 pb-16'>
@@ -64,7 +92,7 @@ const AddAddress = () => {
               <InputField handleChange={handleChange} address={address} name='city' type='text' placeholder='City' />
               <InputField handleChange={handleChange} address={address} name='state' type='text' placeholder='State' />
 
-              <InputField handleChange={handleChange} address={address} name='zipcode' type='number' placeholder='Zip Code' />
+              <InputField handleChange={handleChange} address={address} name='zipCode' type='number' placeholder='Zip Code' />
               <InputField handleChange={handleChange} address={address} name='country' type='text' placeholder='Country' />
 
               <InputField handleChange={handleChange} address={address} name='phone' type='tel' placeholder='Phone' />
